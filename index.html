@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Como funciona a camera 3D?</title>
+</head>
+<body>
+
+    <h1>Como funciona uma camera em um jogo 3D?</h1>
+    
+    <p>Olá, meu nome é Marcio Vinicius, pode chamar como todos me chamam de Marcinho kakka. Tenho um pouco de conhecimento em criação de jogos. Vejo que no mundo da criação de jogos, principalmente em jogos 'grandes' muitas pessoas utilizam engines para a criação de seus jogos
+        pois o proposito da engine é facilitar a vida do gamedev, pois ela já entrega varias coisas de mão beijada, por exemplo, uma camera 3D em uma engine, ela ja vem bem dizer pronta, mas se você for criar uma camera usando C e OpenGL
+        é algo fora do comum, e é isso que abordaremos hoje.
+
+        As demonstrações do site, elas rodam em Three.js, mas as contas são as mesmas que voce faria se estivesse usando C com OpenGL. Pode interagir com todo o conteudo que esta ai e veja as coisas mudando.
+    </p>
+    
+    <h5>No OpenGL não existe câmera</h5>
+    
+    <p>Em OpenGL não existe um objeto chamado camera, igual nas engines. Mas, existe Vertex Shader, que roda para cada vertice do teu modelo, e uma linha de conta que decide onde esse vertice ele ira ser desenhado na sua tela</p>
+    
+    <pre class="code-block"><code><span class="variable">gl_Position</span> = <span class="variable">projection</span> * <span class="variable">view</span> * <span class="variable">model</span> * <span class="type">vec4</span>(<span class="variable">aPos</span>, <span class="number">1.0</span>);</code></pre>
+    
+    <p>Essa linha de codigo que acabei de escrever acima, é basicamente a camera "inteira". São tres matrizes, aokucadas da direita para a esquerda. A view ela basicamente leva o mundo inteiro para o ponto de vista da camera. A projection ele achata o espaço 3D na tela, com perspectiva.</p>
+
+    <div class="boxes">
+        <div class="box">
+            <h5>vertice</h5>
+            <p>espaço do modelo</p>
+        </div>
+        <div class="box yellow">
+            <h5>model</h5>
+        </div>
+        <div class="box">
+            <h5>mundo</h5>
+            <p>espaço do mundo</p>
+        </div>
+        <div class="box yellow">
+            <h5>view</h5>
+        </div>
+        <div class="box">
+            <h5>camera</h5>
+            <p>espaco da camera</p>
+        </div>
+        <div class="box yellow">
+            <h5>projection</h5>
+        </div>
+        <div class="box">
+            <h5>tela</h5>
+            <p>espaco de recorte</p>
+        </div>
+    </div>
+
+    <p>A model você usa em qualquer objeto. As duas que forma a camera são a view e a projection, e é delas que vamos falar ao decorrer de toda a pagina. O Three.js guarda essas matrizes dentro de um objeto chamado Camera</p>
+
+</body>
+</html>
