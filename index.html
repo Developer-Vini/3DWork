@@ -59,6 +59,28 @@
         Quando o jogador anda para a frente, o que acontecee de verdade é que o mundo inteiro é puxado para tras.
         A view é essa transformação do mundo, a inversa da posicao e da rotacao que a camera teria.
     </p>
+    <canvas id="canvas" width="600" height="360"></canvas>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        const canvas = document.getElementById("canvas");
 
+        const renderer = new THREE.WebGLRenderer({ 
+            canvas: canvas,
+            atialias: true
+        });
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color("#091016");
+
+        const world = new THREE.Group();
+        scene.add(world);
+
+        world.add(new THREE.GridHelper(80, 40, 0x3b5060, 0x24343f));
+
+        const camera = new THREE.PerspectiveCamera(60, canvas.width / canvas.height, 0.1, 100);
+        camera.position.set(0, 1.6, 8);
+
+        renderer.render(scene, camera);
+    </script>
 </body>
 </html>
