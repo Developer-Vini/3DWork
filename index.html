@@ -60,6 +60,11 @@
         A view é essa transformação do mundo, a inversa da posicao e da rotacao que a camera teria.
     </p>
     <canvas id="canvas" width="600" height="360"></canvas>
+    <p>
+        <label>X Position <input type="range" id="mv-x" min="-10" max="10" step="0.1" value="0"></label><br>
+        <label>Z Position <input type="range" id="mv-z" min="-10" max="14" step="0.1" value="8"></label><br>
+        <label>Giro (yaw) <input type="range" id="mv-yaw" min="-180" max="0" step="1" value="-90"></label>
+    </p>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script>
         const canvas = document.getElementById("canvas");
@@ -69,18 +74,72 @@
             atialias: true
         });
 
+        const sliderX = document.getElementById('mv-x');
+        const sliderZ = document.getElementById('mv-z');
+        const sliderYaw = document.getElementById('mv-yaw');
+    
+        const state = { x: 0, z: 8, yaw: -90};
+        
         const scene = new THREE.Scene();
         scene.background = new THREE.Color("#091016");
+        
+        function draw() {
+            camera.position.set(state.x, 1.6, state.z);
+            const angle = state.yaw * Math.PI / 180;
+            const front = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+            camera.lookAt(camera.position.clone().add(front));
 
+            renderer.render(scene, camera);
+        }
+
+        
         const world = new THREE.Group();
         scene.add(world);
-
+        
         world.add(new THREE.GridHelper(80, 40, 0x3b5060, 0x24343f));
+        
+        function create(x, z, height, color){
+            const shape = new THREE.BoxGeometry(3, height, 3);
+            const material = new THREE.MeshLambertMaterial({ color });
+            const property = new THREE.Mesh(shape, material);
+            
+            property.position.set(x, height / 2, z);
+            world.add(property);
+        }
 
+        world.add(new THREE.AmbientLight(0xfffff, 0.8));
+        const light = new THREE.DirectionalLight(0xfffff, 0.7);
+        light.position.set(6, 14, 9);
+        world.add(light)
+
+
+        sliderX.oninput = function () {
+            state.x = parseFloat(sliderX.value);
+            draw();
+        }
+        sliderZ.oninput = function () {
+            state.z = parseFloat(sliderZ.value);
+            draw();
+        }
+        sliderYaw.oninput = function () {
+            state.yaw = parseFloat(sliderYaw.value);
+            draw();
+        }
+        create(-5,  0,  6, 0x1c7c8c);
+        create(-5, -5,  3, 0x1c7c8c);
+        create(-5, -10, 8, 0xc2467a);
+        create(-5, -15, 4, 0x1c7c8c);
+        create(-5, -20, 5, 0x1c7c8c);
+
+        create(5,   0, 6, 0xc2467a);
+        create(5,  -5, 3, 0x1c7c8c);
+        create(5,  -10, 8, 0x1c7c8c);
+        create(5, -15, 4, 0x1c7c8c);
+        create(0, -20, 9, 0x3b6fd1);
+        
         const camera = new THREE.PerspectiveCamera(60, canvas.width / canvas.height, 0.1, 100);
-        camera.position.set(0, 1.6, 8);
 
-        renderer.render(scene, camera);
+        draw();
     </script>
 </body>
 </html>
