@@ -72,7 +72,9 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script>
         const canvas = document.getElementById("canvas");
-
+        const camera = new THREE.PerspectiveCamera(60, canvas.width / canvas.height, 0.1, 100);
+        const origin = new THREE.PerspectiveCamera(60, canvas.width / canvas.height, 0.1, 100)
+       
         const renderer = new THREE.WebGLRenderer({ 
             canvas: canvas,
             atialias: true
@@ -81,8 +83,10 @@
         const sliderX = document.getElementById('mv-x');
         const sliderZ = document.getElementById('mv-z');
         const sliderYaw = document.getElementById('mv-yaw');
-    
-        const state = { x: 0, z: 8, yaw: -90};
+        const moveCamera = document.getElementById('move-camera');
+        const moveWorld = document.getElementById("move-world")
+
+        const state = { x: 0, z: 8, yaw: -90, mode: 'camera'};
         
         const scene = new THREE.Scene();
         scene.background = new THREE.Color("#091016");
@@ -92,8 +96,20 @@
             const angle = state.yaw * Math.PI / 180;
             const front = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
             camera.lookAt(camera.position.clone().add(front));
+            camera.updateMatrixWorld(true);
 
-            renderer.render(scene, camera);
+            if(state.mode === 'camera'){
+                world.matrixAutoUpdate = true;
+                world.position.set(0, 0, 0);
+                world.quaternion.identity();
+                renderer.render(scene, camera);
+            }else{
+                world.matrixAutoUpdate = false;
+                world.matrix.copy(camera.matrixWorld).invert();
+                world.matrixWorldNeedsUpdate = true;
+                renderer.render(scene, origin);
+            }
+            // renderer.render(scene, camera);
         }
 
         
@@ -115,7 +131,7 @@
         const light = new THREE.DirectionalLight(0xfffff, 0.7);
         light.position.set(6, 14, 9);
         world.add(light)
-
+        world.add(light.target)
 
         sliderX.oninput = function () {
             state.x = parseFloat(sliderX.value);
@@ -129,6 +145,16 @@
             state.yaw = parseFloat(sliderYaw.value);
             draw();
         }
+        moveCamera.onclick = function(){
+            state.mode = 'camera';
+            draw();
+        };
+        moveWorld.onclick = function(){
+            state.mode = 'world'
+            draw();
+        }
+
+        document.getElementById("")
         create(-5,  0,  6, 0x1c7c8c);
         create(-5, -5,  3, 0x1c7c8c);
         create(-5, -10, 8, 0xc2467a);
@@ -141,8 +167,6 @@
         create(5, -15, 4, 0x1c7c8c);
         create(0, -20, 9, 0x3b6fd1);
         
-        const camera = new THREE.PerspectiveCamera(60, canvas.width / canvas.height, 0.1, 100);
-
         draw();
     </script>
 </body>
