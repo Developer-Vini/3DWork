@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Como funciona a camera 3D?</title>
+    <style>
+        *{
+            background-color: rgb(0, 0, 0);
+            color: white;
+        }
+    </style>
 </head>
 <body>
     <h1>Como funciona a camera 3D de um jogo feito sem engine?</h1>
@@ -65,10 +71,32 @@
         <label>Z Position <input type="range" id="mv-z" min="-10" max="14" step="0.1" value="8"></label><br>
         <label>Giro (yaw) <input type="range" id="mv-yaw" min="-180" max="0" step="1" value="-90"></label>
     </p>
+    <p><b>Camera:</b><span id="move-camera-text"></span></p>
+    <p><b>world:</b><span id="move-world-text"></span></p>
     <p>
         <button id="move-camera">Move camera</button>
         <button id="move-world">Move world</button>
     </p>
+
+        <h2>Montando a view: três setas</h2>
+    <p>Para montar a view você precisa saber onde a camera está e para onde ela olha. Com isso dá pra descobrir três setas (vetores) de tamanho 1, todas em 90 graus uma da outra:</p>
+    <ul>
+        <li><b>front</b>: para onde a camera olha.</li>
+        <li><b>right</b>: a direita dela. Sai do produto vetorial entre front e o "para cima" do mundo.</li>
+        <li><b>up</b>: o topo da cabeça dela. Sai do produto vetorial entre right e front.</li>
+    </ul>
+    <p>O produto vetorial (cross) pega duas setas e devolve uma terceira, perpendicular às duas. A matriz view é essas três setas organizadas em linhas, mais a posição da camera projetada nelas, com o sinal invertido (olha o truque de mover o mundo ao contrário aí).</p>
+
+    <h2>Olhando em volta: yaw e pitch</h2>
+    <p>Falta saber de onde vem o front. Num jogo em primeira pessoa ele vem do mouse, guardado em dois ângulos: <b>yaw</b> (virar para os lados) e <b>pitch</b> (olhar para cima e para baixo).</p>
+    <p>Arrasta o mouse (ou o dedo) dentro da imagem e olha os números mudando. A tabela é a matriz view, calculada ao vivo.</p>
+
+    <canvas id="canvas2" width="600" height="360" style="cursor: grab; touch-action: none;"></canvas>
+    <p id="look-text"></p>
+    <pre id="matrix"></pre>
+
+    <p>O pitch trava em 89 graus. Se chegar em 90, o front fica igual ao "para cima" do mundo, o cross dá zero e a camera enlouquece.</p>
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script>
         const canvas = document.getElementById("canvas");
@@ -85,13 +113,26 @@
         const sliderYaw = document.getElementById('mv-yaw');
         const moveCamera = document.getElementById('move-camera');
         const moveWorld = document.getElementById("move-world")
+        const cameraText = document.getElementById("move-camera-text");
+        const worldText = document.getElementById("move-world-text");
 
         const state = { x: 0, z: 8, yaw: -90, mode: 'camera'};
         
         const scene = new THREE.Scene();
         scene.background = new THREE.Color("#091016");
 
+        function updateText(){
+            if(state.mode === 'camera'){
+                cameraText.textContent = "em (" + state.x.toFixed(1) + '1.6' + state.z.toFixed(1) + '), yaw' + state.yaw.toFixed(0) + '';
+                worldText.textContent = 'parado';
+            }else{
+                cameraText.textContent = 'parada na origem, olhando para -Z';
+                worldText.textContent = 'deslocado pela matrix view';
+            }
+        }
+
         function draw() {
+            updateText();
             camera.position.set(state.x, 1.6, state.z);
             const angle = state.yaw * Math.PI / 180;
             const front = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
@@ -168,6 +209,62 @@
         create(0, -20, 9, 0x3b6fd1);
         
         draw();
+
+         const canvas2 = document.getElementById('canvas2');
+        const renderer2 = new THREE.WebGLRenderer({ canvas: canvas2, antialias: true });
+        const camera2 = new THREE.PerspectiveCamera(60, canvas2.width / canvas2.height, 0.1, 100);
+        camera2.position.set(0, 1.6, 8);
+        
+        const scene2 = new THREE.Scene();
+        scene2.background = scene.background;
+        scene2.add(world.clone());
+
+        let yaw = -90, pitch = 0;
+        let last = null;
+
+        function draw2() {
+            const a = yaw * Math.PI / 180;
+            const b = pitch * Math.PI / 180;
+            const front = new THREE.Vector3(
+                Math.cos(a) * Math.cos(b),
+                Math.sin(b),
+                Math.sin(a) * Math.cos(b)
+            );
+
+            camera2.lookAt(camera2.position.clone().add(front));
+            camera2.updateMatrixWorld(true);
+            renderer2.render(scene2, camera2);
+
+            document.getElementById('look-text').textContent = `yaw ${yaw.toFixed(0)} | pitch ${pitch.toFixed(0)} | front (${front.x.toFixed(2)}, ${front.y.toFixed(2)}, ${front.z.toFixed(2)})`;
+
+            const m = new THREE.Matrix4().copy(camera2.matrixWorld).invert().elements;
+            let table = '';
+            for (let row = 0; row < 4; row++) {
+                for (let col = 0; col < 4; col++) {
+                    table += m[col * 4 + row].toFixed(2).padStart(8);
+                }
+                table += '\n';
+            }
+            document.getElementById('matrix').textContent = table;
+        }
+
+        canvas2.onpointerdown = function (e) {
+            last = { x: e.clientX, y: e.clientY };
+            canvas2.setPointerCapture(e.pointerId);
+        };
+        canvas2.onpointerup = canvas2.onpointercancel = function () {
+            last = null;
+        };
+        canvas2.onpointermove = function (e) {
+            if (!last) return;
+            yaw += (e.clientX - last.x) * 0.3;
+            pitch -= (e.clientY - last.y) * 0.3; 
+            pitch = Math.max(-89, Math.min(89, pitch));
+            last = { x: e.clientX, y: e.clientY };
+            draw2();
+        };
+
+        draw2();
     </script>
 </body>
 </html>
