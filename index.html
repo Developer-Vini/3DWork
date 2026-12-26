@@ -97,6 +97,24 @@
 
     <p>O pitch trava em 89 graus. Se chegar em 90, o front fica igual ao "para cima" do mundo, o cross dá zero e a camera enlouquece.</p>
 
+    <h2>Projection: por que o que está longe fica pequeno</h2>
+    <p>Depois da view, tudo está medido a partir da camera. Agora falta achatar o 3D na tela. A ideia da perspectiva é simples: <b>dividir pela distância</b>. Um prédio duas vezes mais longe aparece com metade do tamanho.</p>
+    <p>A projection guarda essa distância no quarto número do vértice, o <b>w</b>, e depois a placa de vídeo divide x, y e z por ele.</p>
+    <ul>
+        <li><b>FOV</b>: o ângulo de abertura. Pequeno parece zoom, grande parece olho de peixe.</li>
+        <li><b>near</b> e <b>far</b>: o que está mais perto que near ou mais longe que far é cortado.</li>
+    </ul>
+    <p>Mexe nos controles. A primeira imagem é o que o jogador vê. A segunda mostra a cena de fora, com as linhas marcando o volume que a camera enxerga, chamado de <i>frustum</i>.</p>
+
+    <canvas id="canvas3" width="600" height="300"></canvas><br>
+    <canvas id="canvas4" width="600" height="300"></canvas>
+    <p>
+        <label>FOV <input type="range" id="fov" min="20" max="120" step="1" value="60"></label> <span id="fov-text"></span><br>
+        <label>near <input type="range" id="near" min="0.1" max="15" step="0.1" value="0.1"></label> <span id="near-text"></span><br>
+        <label>far <input type="range" id="far" min="16" max="60" step="1" value="50"></label> <span id="far-text"></span>
+    </p>
+
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script>
         const canvas = document.getElementById("canvas");
@@ -265,6 +283,50 @@
         };
 
         draw2();
+
+        const renderer3 = new THREE.WebGLRenderer({ canvas: document.getElementById('canvas3'), antialias: true });
+        const renderer4 = new THREE.WebGLRenderer({ canvas: document.getElementById('canvas4'), antialias: true });
+
+        const scene3 = new THREE.Scene();
+        scene3.background = scene.background;
+        scene3.add(world.clone());
+
+        const player = new THREE.PerspectiveCamera(60, 2, 0.1, 50);
+        player.position.set(0, 1.6, 8);
+        player.updateMatrixWorld(true);
+
+        const outside = new THREE.PerspectiveCamera(50, 2, 0.1, 300);
+        outside.position.set(42, 34, 22);
+        outside.lookAt(0, 0, -12);
+
+        const helper = new THREE.CameraHelper(player);
+        scene3.add(helper);
+
+        const sliderFov = document.getElementById('fov');
+        const sliderNear = document.getElementById('near');
+        const sliderFar = document.getElementById('far');
+
+        function draw3() {
+            player.fov = Number(sliderFov.value);
+            player.near = Number(sliderNear.value);
+            player.far = Number(sliderFar.value);
+            player.updateProjectionMatrix();
+            helper.update();
+
+            document.getElementById('fov-text').textContent = player.fov;
+            document.getElementById('near-text').textContent = player.near;
+            document.getElementById('far-text').textContent = player.far;
+
+            helper.visible = false;
+            renderer3.render(scene3, player);
+            helper.visible = true;
+            renderer4.render(scene3, outside);
+        }
+
+        sliderFov.oninput = draw3;
+        sliderNear.oninput = draw3;
+        sliderFar.oninput = draw3;
+        draw3();
     </script>
 </body>
 </html>
