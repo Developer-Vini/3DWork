@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,123 +8,153 @@
     <link rel="stylesheet" href="src/css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap"
+        rel="stylesheet">
 </head>
+
 <body>
-    <h1>Como funciona a camera 3D de um jogo feito sem engine?</h1>
-    
-    <p>Tenho um pouco de conhecimento em criação de jogos. Vejo que no mundo da criação de jogos, principalmente em jogos 'grandes' muitas pessoas utilizam engines para a criação de seus jogos
-        pois o proposito da engine é facilitar a vida do gamedev, pois ela já entrega varias coisas de mão beijada, por exemplo, uma camera 3D em uma engine, ela ja vem bem dizer pronta, mas se você for criar uma camera usando C e OpenGL
-        é algo fora do comum, e é isso que abordaremos hoje.
+    <h1>How does the 3D camera work in a game made without an engine?</h1>
 
-        As demonstrações do site, elas rodam em Three.js, mas as contas são as mesmas que voce faria se estivesse usando C com OpenGL. Pode interagir com todo o conteudo que esta ai e veja as coisas mudando.
-    </p>
-    
-    <h2>No OpenGL não existe câmera</h5>
-    
-    <p>Em OpenGL não existe um objeto chamado camera, igual nas engines. Mas, existe Vertex Shader, que roda para cada vertice do teu modelo, e uma linha de conta que decide onde esse vertice ele ira ser desenhado na sua tela</p>
-    
-    <pre class="code-block"><code><span class="variable">gl_Position</span> = <span class="variable">projection</span> * <span class="variable">view</span> * <span class="variable">model</span> * <span class="type">vec4</span>(<span class="variable">aPos</span>, <span class="number">1.0</span>);</code></pre>
-    
-    <p>Essa linha de codigo que acabei de escrever acima, é basicamente a camera "inteira". São tres matrizes, aokucadas da direita para a esquerda. A view ela basicamente leva o mundo inteiro para o ponto de vista da camera. A projection ele achata o espaço 3D na tela, com perspectiva.</p>
-
-    <div class="boxes">
-        <div class="box">
-            <h5>vertice</h5>
-            <p>espaço do modelo</p>
-        </div>
-        <div class="box yellow">
-            <h5>model</h5>
-        </div>
-        <div class="box">
-            <h5>mundo</h5>
-            <p>espaço do mundo</p>
-        </div>
-        <div class="box yellow">
-            <h5>view</h5>
-        </div>
-        <div class="box">
-            <h5>camera</h5>
-            <p>espaco da camera</p>
-        </div>
-        <div class="box yellow">
-            <h5>projection</h5>
-        </div>
-        <div class="box">
-            <h5>tela</h5>
-            <p>espaco de recorte</p>
-        </div>
-    </div>
-
-    <p>A model você usa em qualquer objeto. As duas que forma a camera são a view e a projection, e é delas que vamos falar ao decorrer de toda a pagina. O Three.js guarda essas matrizes dentro de um objeto chamado Camera</p>
-
-
-    <h2>Move a câmera é o mesmo que mover o mundo ao contrario</h2>
-    <p> A matriz view esconde um truquezinho. Para o OpenGL, a câmera fica sempre parada na origem, ohando para -Z. 
-        Quando o jogador anda para a frente, o que acontecee de verdade é que o mundo inteiro é puxado para tras.
-        A view é essa transformação do mundo, a inversa da posicao e da rotacao que a camera teria.
-    </p>
-    <canvas id="canvas" width="600" height="360"></canvas>
-    <p>
-        <label>X Position <input type="range" id="mv-x" min="-10" max="10" step="0.1" value="0"></label><br>
-        <label>Z Position <input type="range" id="mv-z" min="-10" max="14" step="0.1" value="8"></label><br>
-        <label>Giro (yaw) <input type="range" id="mv-yaw" min="-180" max="0" step="1" value="-90"></label>
-    </p>
-    <p><b>Camera:</b><span id="move-camera-text"></span></p>
-    <p><b>world:</b><span id="move-world-text"></span></p>
-    <p>
-        <button id="move-camera">Move camera</button>
-        <button id="move-world">Move world</button>
+    <p>I have a little knowledge in game creation. I see that in the world of game creation, especially in 'big' games,
+        many people use engines to create their games
+        because the purpose of the engine is to make gamedev's life easier, as it already delivers several things hand
+        in hand, for example, a 3D camera in an engine, it's already ready to say, but if you are going to create a
+        camera using C and OpenGL
+        It's something out of the ordinary, and that's what we'll cover today.
+        The demos on the website run in Three.js, but the calculations are the same as you would do if you were using C
+        with OpenGL. You can interact with all the content there and see things changing.
     </p>
 
-        <h2>Montando a view: três setas</h2>
-    <p>Para montar a view você precisa saber onde a camera está e para onde ela olha. Com isso dá pra descobrir três setas (vetores) de tamanho 1, todas em 90 graus uma da outra:</p>
-    <ul>
-        <li><b>front</b>: para onde a camera olha.</li>
-        <li><b>right</b>: a direita dela. Sai do produto vetorial entre front e o "para cima" do mundo.</li>
-        <li><b>up</b>: o topo da cabeça dela. Sai do produto vetorial entre right e front.</li>
-    </ul>
-    <p>O produto vetorial (cross) pega duas setas e devolve uma terceira, perpendicular às duas. A matriz view é essas três setas organizadas em linhas, mais a posição da camera projetada nelas, com o sinal invertido (olha o truque de mover o mundo ao contrário aí).</p>
+    <h2>In OpenGL there is no camera</h5>
 
-    <h2>Olhando em volta: yaw e pitch</h2>
-    <p>Falta saber de onde vem o front. Num jogo em primeira pessoa ele vem do mouse, guardado em dois ângulos: <b>yaw</b> (virar para os lados) e <b>pitch</b> (olhar para cima e para baixo).</p>
-    <p>Arrasta o mouse (ou o dedo) dentro da imagem e olha os números mudando. A tabela é a matriz view, calculada ao vivo.</p>
+        <p>In OpenGL there is no object called camera, like in engines. But, there is Vertex Shader, which rotates for
+            each vertex of your model, and a bead line that decides where this vertex will be drawn on your screen</p>
+        <pre
+            class="code-block"><code><span class="variable">gl_Position</span> = <span class="variable">projection</span> *<span class="variable">view</span> *<span class="variable">model</span> *<span class="type">vec4</span>(<span class="variable">aPos</span>, <span class="number">1.0</span>);</code></pre>
+        <p>This line of code I just wrote above is basically the "entire" camera. There are three matrices, arranged
+            from right to left. The view basically takes the entire world into the camera's point of view. Projection
+            flattens the 3D space on the screen, with perspective.</p>
 
-    <canvas id="canvas2" width="600" height="360" style="cursor: grab; touch-action: none;"></canvas>
-    <p id="look-text"></p>
-    <pre id="matrix"></pre>
+        <div class="boxes">
+            <div class="box">
+                <h5>vertex</h5>
+                <p>model space</p>
+            </div>
+            <div class="box yellow">
+                <h5>model</h5>
+            </div>
+            <div class="box">
+                <h5>world</h5>
+                <p>world space</p>
+            </div>
+            <div class="box yellow">
+                <h5>view</h5>
+            </div>
+            <div class="box">
+                <h5>camera</h5>
+                <p>camera space</p>
+            </div>
+            <div class="box yellow">
+                <h5>projection</h5>
+            </div>
+            <div class="box">
+                <h5>screen</h5>
+                <p>cropping space</p>
+            </div>
+        </div>
 
-    <p>O pitch trava em 89 graus. Se chegar em 90, o front fica igual ao "para cima" do mundo, o cross dá zero e a camera enlouquece.</p>
+        <p>You use the model on any object. The two that make up the camera are the view and the projection, and it is
+            these that we will talk about throughout this page. Three.js stores these matrices inside an object called
+            Camera</p>
 
-    <h2>Projection: por que o que está longe fica pequeno</h2>
-    <p>Depois da view, tudo está medido a partir da camera. Agora falta achatar o 3D na tela. A ideia da perspectiva é simples: <b>dividir pela distância</b>. Um prédio duas vezes mais longe aparece com metade do tamanho.</p>
-    <p>A projection guarda essa distância no quarto número do vértice, o <b>w</b>, e depois a placa de vídeo divide x, y e z por ele.</p>
-    <ul>
-        <li><b>FOV</b>: o ângulo de abertura. Pequeno parece zoom, grande parece olho de peixe.</li>
-        <li><b>near</b> e <b>far</b>: o que está mais perto que near ou mais longe que far é cortado.</li>
-    </ul>
-    <p>Mexe nos controles. A primeira imagem é o que o jogador vê. A segunda mostra a cena de fora, com as linhas marcando o volume que a camera enxerga, chamado de <i>frustum</i>.</p>
 
-    <canvas id="canvas3" width="600" height="300"></canvas><br>
-    <canvas id="canvas4" width="600" height="300"></canvas>
-    <p>
-        <label>FOV <input type="range" id="fov" min="20" max="120" step="1" value="60"></label> <span id="fov-text"></span><br>
-        <label>near <input type="range" id="near" min="0.1" max="15" step="0.1" value="0.1"></label> <span id="near-text"></span><br>
-        <label>far <input type="range" id="far" min="16" max="60" step="1" value="50"></label> <span id="far-text"></span>
-    </p>
+        <h2>Moving the camera is the same as moving the world in reverse</h2>
+        <p> The view matrix hides a little trick. For OpenGL, the camera is always stopped at the origin, looking at -Z.
+            Quando o jogador anda para frente, o que acontecee de verdade é que o mundo inteiro é puxado para tras.
+            The view is this transformation of the world, the inverse of the position and rotation that the camera would
+            have.
+        </p>
+        <canvas id="canvas" width="600" height="360"></canvas>
+        <p>
+            <label>X Position <input type="range" id="mv-x" min="-10" max="10" step="0.1" value="0"></label><br>
+            <label>Z Position <input type="range" id="mv-z" min="-10" max="14" step="0.1" value="8"></label><br>
+            <label>Giro (yaw) <input type="range" id="mv-yaw" min="-180" max="0" step="1" value="-90"></label>
+        </p>
+        <p><b>Camera:</b><span id="move-camera-text"></span></p>
+        <p><b>world:</b><span id="move-world-text"></span></p>
+        <p>
+            <button id="move-camera">Move camera</button>
+            <button id="move-world">Move world</button>
+        </p>
+        <h2>Assembling the view: three arrows</h2>
+        <p>To set up the view you need to know where the camera is and where it is looking. With this you can discover
+            three arrows (vectors) of size 1, all at 90 degrees to each other:</p>
+        <ul>
+            <li><b>front</b>: where the camera looks.</li>
+            <li><b>right</b>: her right. It comes out of the vector product between front and the "up" of the world.
+            </li>
+            <li><b>up</b>: the top of her head. Exits the vector product between right and front.</li>
+        </ul>
+        <p>The cross product takes two arrows and returns a third, perpendicular to both. The view matrix is these three
+            arrows organized in lines, plus the camera position projected onto them, with the sign inverted (look at the
+            trick of moving the world in reverse there).</p>
 
-        <h2>Concluindo</h2>
-    <p>A "camera" de um jogo é uma posição, dois ângulos e duas matrizes:</p>
-    <ul>
-        <li><b>Posição</b>: onde o jogador está.</li>
-        <li><b>Yaw e pitch</b>: para onde ele olha.</li>
-        <li><b>View</b>: empurra o mundo ao contrário, para a camera poder ficar parada.</li>
-        <li><b>Projection</b>: faz o que está longe ficar pequeno.</li>
-    </ul>
-    <p>A engine faz exatamente isso, só que escondido de você. Quem entende essas contas consegue criar a camera em qualquer lugar, seja em C com OpenGL ou em JavaScript.</p>
-    <p><b>Um desafio para quem chegou até aqui:</b> como você transformaria essa camera em terceira pessoa? Dica: o front continua igual, o que muda é a posição da camera.</p>
+        <h2>Looking around: yaw and pitch</h2>
+        <p>It remains to be seen where the front comes from. In a first-person game it comes from the mouse, held at two
+            angles: <b>yaw</b> (turn sideways) and <b>pitch</b> (look up and down).</p>
+        <p>Drag the mouse (or your finger) inside the image and watch the numbers change. The table is the visualization
+            matrix, calculated live.</p>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="src/js/main.js"></script>
+        <canvas id="canvas2" width="600" height="360" style="cursor: grab; touch-action: none;"></canvas>
+        <p id="look-text"></p>
+        <pre id="matrix"></pre>
+        <p>The pitch locks at 89 degrees. If it reaches 90, the front becomes the same as the world's "up", the cross
+            gives zero and the camera goes crazy.</p>
+
+        <h2>Projection: why what is far away becomes small</h2>
+        <p>After the view, everything is measured from the camera. Now we need to flatten the 3D on the screen. The idea
+            of ​​perspective is simple: <b>divide by distance</b>. A building twice as far away appears half the size.
+        </p>
+        <p>The projection keeps this distance at the fourth vertex number, <b>w</b>, and then the video card divides x,
+            y, and z by it.</p>
+        <ul>
+            <li><b>FOV</b>: the opening angle. Small looks like zoom, big looks like fisheye.</li>
+            <li><b>near</b> and <b>far</b>: what is closer than near or further than far is cut off.</li>
+        </ul>
+        <p>You touch the controls. The first image is what the player sees. A segunda mostra a cena de fora, com as
+            linhas marcando o volume que a camera enxerga, chamado de <i>frustum</i>.</p>
+
+        <canvas id="canvas3" width="600" height="300"></canvas><br>
+        <canvas id="canvas4" width="600" height="300"></canvas>
+        <p>
+            <label>FOV <input type="range" id="fov" min="20" max="120" step="1" value="60"></label> <span
+                id="fov-text"></span><br>
+            <label>near <input type="range" id="near" min="0.1" max="15" step="0.1" value="0.1"></label> <span
+                id="near-text"></span><br>
+            <label>far <input type="range" id="far" min="16" max="60" step="1" value="50"></label> <span
+                id="far-text"></span>
+        </p>
+
+        <h2>Concluding</h2>
+        <p>The "camera" of a game is a position, two angles and two matrices:</p>
+        <ul>
+            <li><b>Position</b>: where the player is.</li>
+            <li><b>Yaw and pitch</b>: where he looks.</li>
+            <li><b>View</b>: pushes the world backwards, so the camera can stay still.</li>
+            <li><b>Projection</b>: makes what is far away become smaller.</li>
+        </ul>
+        <p>The engine does exactly that, but hidden from you. Anyone who understands these calculations can create the
+            camera anywhere, whether in C with OpenGL or in JavaScript.</p>
+        <p><b>A challenge for those who made it this far:</b> how would you transform this camera into third person?
+            Tip: the front remains the same, what changes is the position of the camera.</p>
+
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+        <script src="src/js/main.js"></script>
+
+        <footer>
+            Want to see more? <a href="https://github.com/Developer-Vini/the-darkness" target="_blank">here</a>
+        </footer>
 </body>
+
 </html>
